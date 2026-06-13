@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#ffcc4d" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="あんざんペット" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<title>あんざんペット</title>
+<style>
+  :root{
+    --bg1:#fff4cf; --bg2:#ffd9e6; --card:#ffffff;
+    --accent:#ff8a3d; --accent2:#ff5b7f; --ok:#34c759; --ng:#ff6b6b;
+    --ink:#5a4632; --xp:#7ad0ff; --pow:#ff9a3d; --hun:#ffd23d; --hap:#ff7eb3;
+    --shadow:0 8px 20px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    color:var(--ink);
+    display:flex; justify-content:center;
+    user-select:none; overflow:hidden;
+  }
+  #app{
+    width:100%; max-width:440px; height:100dvh;
+    display:flex; flex-direction:column;
+    padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);
+    overflow-y:auto;            /* 万一収まらない端末でも全ボタンに届く */
+  }
+
+  /* ===== ヘッダー（プロフィール・設定） ===== */
+  .topbar{display:flex; align-items:center; gap:6px; padding:6px 2px 3px; flex:0 0 auto;}
+  .topbar .name{flex:1; font-weight:700; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .iconbtn{
+    border:none; background:rgba(255,255,255,.75); border-radius:14px;
+    width:38px; height:38px; font-size:18px; box-shadow:var(--shadow);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .iconbtn:active{transform:scale(.92);}
+  .slot{width:34px; height:34px; font-size:15px; font-weight:700; opacity:.5;}
+  .slot.active{opacity:1; background:var(--accent); color:#fff;}
+
+  /* ===== キャラ表示 ===== */
+  .stage{
+    background:var(--card); border-radius:24px; box-shadow:var(--shadow);
+    padding:8px 14px 10px; margin:2px 2px 7px; position:relative; overflow:hidden; flex:0 0 auto;
+  }
+  .lvline{display:flex; align-items:baseline; gap:8px; font-weight:700;}
+  .lvline .lv{font-size:15px; color:var(--accent2);}
+  .lvline .sname{font-size:14px; opacity:.75;}
+  .petwrap{height:clamp(72px,13vh,118px); display:flex; align-items:center; justify-content:center; position:relative;}
+  .pet{font-size:clamp(54px,12vh,88px); line-height:1; filter:drop-shadow(0 6px 6px rgba(0,0,0,.15)); animation:idle 2.4s ease-in-out infinite;}
+  @keyframes idle{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-10px) rotate(2deg);}}
+  .pet.eat{animation:eat .5s ease;}
+  @keyframes eat{0%{transform:scale(1);}30%{transform:scale(1.18) rotate(-6deg);}60%{transform:scale(.92) rotate(5deg);}100%{transform:scale(1);}}
+  .pet.sad{animation:sad .5s ease;}
+  @keyframes sad{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px) rotate(-4deg);}75%{transform:translateX(8px) rotate(4deg);}}
+
+  /* ステータスバー */
+  .bars{display:grid; grid-template-columns:auto 1fr; gap:4px 8px; align-items:center; margin-top:2px; font-size:12px;}
+  .bars .lbl{white-space:nowrap; font-weight:700;}
+  .bar{height:12px; border-radius:8px; background:#eee; overflow:hidden;}
+  .bar > i{display:block; height:100%; width:0%; border-radius:8px; transition:width .4s ease;}
+  .bar.xp>i{background:var(--xp);} .bar.pow>i{background:var(--pow);}
+  .bar.hun>i{background:var(--hun);} .bar.hap>i{background:var(--hap);}
+
+  .speak{
+    position:absolute; top:6px; right:10px; background:#fff; border:2px solid #ffe1ad;
+    border-radius:14px; padding:4px 10px; font-size:12px; font-weight:700; color:var(--accent);
+    box-shadow:var(--shadow); max-width:60%;
+  }
+
+  /* ===== 問題エリア ===== */
+  .quiz{
+    flex:1 1 auto; display:flex; flex-direction:column; justify-content:flex-start;
+    background:var(--card); border-radius:24px; box-shadow:var(--shadow);
+    margin:0 2px 6px; padding:10px 14px; min-height:0;
+  }
+  .qmeta{display:flex; justify-content:space-between; font-size:12px; font-weight:700; opacity:.7;}
+  .question{font-size:clamp(30px,7.5vh,52px); font-weight:800; text-align:center; letter-spacing:2px; margin:clamp(2px,1vh,8px) 0;}
+  .question .star{font-size:18px; color:var(--accent2); vertical-align:super;}
+  .answer{
+    text-align:center; font-size:clamp(30px,6vh,40px); font-weight:800; min-height:clamp(40px,6vh,52px);
+    color:var(--accent); border-bottom:4px dashed #ffd9a3; margin:0 20px clamp(4px,1vh,8px);
+  }
+  .answer.empty{color:#d9c8ad;}
+  .fb{height:20px; text-align:center; font-size:15px; font-weight:800;}
+  .fb.ok{color:var(--ok);} .fb.ng{color:var(--ng);}
+
+  /* テンキー */
+  .pad{display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(5px,1.2vh,8px); margin-top:auto;}
+  .key{
+    border:none; border-radius:16px; background:#fff6e3;
+    font-size:clamp(20px,4.4vh,26px); font-weight:800; color:var(--ink); padding:clamp(8px,1.5vh,14px) 0;
+    box-shadow:0 4px 0 #ecd9b6; cursor:pointer;
+  }
+  .key:active{transform:translateY(3px); box-shadow:0 1px 0 #ecd9b6;}
+  .key.fn{background:#ffe3c2; box-shadow:0 4px 0 #f0c79a; font-size:clamp(17px,3.5vh,20px);}
+  .submit{
+    grid-column:1 / -1; margin-top:2px; border:none; border-radius:18px;
+    background:linear-gradient(180deg,#ffb14d,#ff8a3d); color:#fff;
+    font-size:clamp(20px,4.4vh,24px); font-weight:800; padding:clamp(11px,1.8vh,16px) 0; box-shadow:0 5px 0 #e06f24; cursor:pointer;
+  }
+  .submit:active{transform:translateY(3px); box-shadow:0 2px 0 #e06f24;}
+
+  /* 飛ぶエサ・キラキラ */
+  .fx{position:fixed; pointer-events:none; font-size:34px; z-index:50;}
+  @keyframes fly{0%{transform:translate(0,0) scale(.6); opacity:0;}20%{opacity:1;}100%{transform:translate(var(--dx),var(--dy)) scale(1.2); opacity:0;}}
+  @keyframes pop{0%{transform:translate(0,0) scale(.4); opacity:1;}100%{transform:translate(var(--dx),var(--dy)) scale(1.1); opacity:0;}}
+  .float{position:fixed; pointer-events:none; font-weight:800; font-size:22px; z-index:50; color:var(--ok);
+    animation:floatup 1s ease forwards;}
+  @keyframes floatup{0%{transform:translateY(0); opacity:1;}100%{transform:translateY(-50px); opacity:0;}}
+
+  /* ===== お祝い／進化モーダル ===== */
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:100; padding:24px;}
+  .modal.show{display:flex;}
+  .card{background:#fff; border-radius:24px; padding:24px 22px; text-align:center; box-shadow:var(--shadow); max-width:340px; width:100%; animation:popin .4s ease;}
+  @keyframes popin{0%{transform:scale(.7); opacity:0;}100%{transform:scale(1); opacity:1;}}
+  .card h2{margin:4px 0 8px; font-size:22px; color:var(--accent2);}
+  .card .big{font-size:74px; margin:6px 0; animation:idle 1.6s ease-in-out infinite;}
+  .card .arrow{font-size:28px; opacity:.6;}
+  .card .row2{display:flex; align-items:center; justify-content:center; gap:10px;}
+  .card .row2 .o{font-size:54px; opacity:.5;}
+  .card p{font-size:15px; line-height:1.5;}
+  .card button{margin-top:14px; border:none; border-radius:16px; background:var(--accent); color:#fff; font-size:18px; font-weight:800; padding:12px 28px; box-shadow:0 4px 0 #e06f24; cursor:pointer;}
+  .card button:active{transform:translateY(3px); box-shadow:0 1px 0 #e06f24;}
+
+  .confetti{position:fixed; top:-20px; font-size:20px; z-index:99; pointer-events:none; animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg);}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn slot" data-slot="1">1</button>
+    <button class="iconbtn slot" data-slot="2">2</button>
+    <button class="iconbtn slot" data-slot="3">3</button>
+    <div class="name" id="petName">ペット</div>
+    <button class="iconbtn" id="btnRename" title="なまえ">✏️</button>
+    <button class="iconbtn" id="btnSound" title="おと">🔊</button>
+    <button class="iconbtn" id="btnMenu" title="メニュー">⋯</button>
+  </div>
+
+  <div class="stage">
+    <div class="speak" id="speak">こんにちは！</div>
+    <div class="lvline"><span class="lv" id="lvText">Lv.1</span><span class="sname" id="stageName">たまご</span></div>
+    <div class="petwrap"><div class="pet" id="pet">🥚</div></div>
+    <div class="bars">
+      <span class="lbl">けいけん</span><div class="bar xp"><i id="barXp"></i></div>
+      <span class="lbl">パワー</span><div class="bar pow"><i id="barPow"></i></div>
+      <span class="lbl">おなか</span><div class="bar hun"><i id="barHun"></i></div>
+      <span class="lbl">きげん</span><div class="bar hap"><i id="barHap"></i></div>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qmeta"><span id="streakText">れんぞく 0</span><span id="todayText">きょう 0もん</span></div>
+    <div class="question" id="question">3 + 4</div>
+    <div class="answer empty" id="answer">?</div>
+    <div class="fb" id="feedback"></div>
+    <div class="pad" id="pad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key fn" data-k="back">←</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key fn" data-k="clear">C</button>
+      <button class="submit" data-k="enter">こたえる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 進化／レベルアップ モーダル -->
+<div class="modal" id="modal">
+  <div class="card" id="modalCard">
+    <h2 id="modalTitle">レベルアップ！</h2>
+    <div id="modalBody"></div>
+    <button id="modalOk">やったー！</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================
+   あんざんペット  -  単一ファイルPWA / ローカル保存
+   ========================================================= */
+
+/* ---------- セーブ（プロフィール3枠） ---------- */
+const SLOT_KEY = "anzan_slot";
+let slot = localStorage.getItem(SLOT_KEY) || "1";
+const saveKey = () => "anzan_save_" + slot;
+
+function defaultState(){
+  return {
+    name: "ペット" + slot,
+    level: 1, xp: 0, totalXp: 0, power: 0,
+    hunger: 100, happiness: 100,
+    totalCorrect: 0, totalWrong: 0,
+    streak: 0, bestStreak: 0,
+    branch: null,              // 'power' | 'balance'（進化分岐・一度決まると固定）
+    today: 0, todayDate: "",   // きょうの問題数
+    lastPlayed: Date.now(),
+    muted: false,
+  };
+}
+let S = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(saveKey());
+    if(!raw) return defaultState();
+    return Object.assign(defaultState(), JSON.parse(raw));
+  }catch(e){ return defaultState(); }
+}
+function save(){
+  S.lastPlayed = Date.now();
+  localStorage.setItem(saveKey(), JSON.stringify(S));
+}
+
+/* ---------- 進化ステージ定義 ---------- */
+const STAGES = [
+  { min:1,  emoji:"🥚", name:"たまご" },
+  { min:2,  emoji:"🐣", name:"うまれたて" },
+  { min:3,  emoji:"🐤", name:"ぴよすけ" },
+  { min:5,  branch:true, power:{emoji:"🦖",name:"がおがお"}, balance:{emoji:"🐔",name:"こっこ"} },
+  { min:8,  branch:true, power:{emoji:"🐲",name:"どらごんのこ"}, balance:{emoji:"🦅",name:"そらわし"} },
+  { min:12, branch:true, power:{emoji:"🐉",name:"りゅうおう"}, balance:{emoji:"🦚",name:"にじどり"} },
+];
+function getStage(level, branch){
+  let s = STAGES[0];
+  for(const st of STAGES){ if(level >= st.min) s = st; }
+  if(s.branch){
+    const b = branch || "balance";
+    return { emoji:s[b].emoji, name:s[b].name, key:s.min+"_"+b };
+  }
+  return { emoji:s.emoji, name:s.name, key:"s"+s.min };
+}
+
+/* ---------- レベル計算 ---------- */
+const xpToNext = (lv) => 60 + (lv-1)*40;   // Lv1:60, Lv2:100, Lv3:140 ...
+
+/* ---------- 問題生成（レベルで自動難化） ---------- */
+const rnd = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
+function tierOf(level){ return Math.min(6, Math.ceil(level/2)); } // Lv1-2:1 … Lv11+:6
+
+function makeProblem(level){
+  // ときどき1つ上のチャレンジ問題（れんぞく5以上）
+  let tier = tierOf(level);
+  let challenge = false;
+  if(S.streak >= 5 && tier < 6 && Math.random() < 0.25){ tier++; challenge = true; }
+  let a,b,op,ans;
+  switch(tier){
+    case 1: // たし算 10まで
+      a = rnd(1,9); b = rnd(1, Math.max(1,10-a)); op="+"; ans=a+b; break;
+    case 2: // たし算 20まで（くり上がりあり）
+      a = rnd(2,15); b = rnd(2, Math.min(15, 20-a < 2 ? 9 : 20-a)); op="+"; ans=a+b; break;
+    case 3: // ひき算 20まで
+      a = rnd(6,20); b = rnd(1,a); op="−"; ans=a-b; break;
+    case 4: // 2けた ±（100まで）
+      if(Math.random()<0.5){ a=rnd(11,89); b=rnd(2,99-a); op="+"; ans=a+b; }
+      else{ a=rnd(20,99); b=rnd(2,a-1); op="−"; ans=a-b; }
+      break;
+    case 5: // 九九
+      a = rnd(2,9); b = rnd(2,9); op="×"; ans=a*b; break;
+    default: { // ミックス（大きめ）
+      const r = Math.random();
+      if(r<0.34){ a=rnd(13,99); b=rnd(13,99); op="+"; ans=a+b; }
+      else if(r<0.67){ a=rnd(30,99); b=rnd(11,a-1); op="−"; ans=a-b; }
+      else{ a=rnd(2,9); b=rnd(11,29); op="×"; ans=a*b; }
+    }
+  }
+  return { text:`${a} ${op} ${b}`, answer:ans, tier, challenge };
+}
+
+/* ---------- 音（WebAudioで生成・ファイル不要） ---------- */
+let actx = null;
+function tone(freqs, dur=0.12, type="sine"){
+  if(S.muted) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    let t = actx.currentTime;
+    freqs.forEach((f,i)=>{
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=type; o.frequency.value=f;
+      o.connect(g); g.connect(actx.destination);
+      const st=t+i*dur;
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.exponentialRampToValueAtTime(0.25, st+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, st+dur);
+      o.start(st); o.stop(st+dur);
+    });
+  }catch(e){}
+}
+const sndOk    = ()=>tone([660,880], .12);
+const sndNg    = ()=>tone([300,200], .18, "triangle");
+const sndLevel = ()=>tone([523,659,784,1047], .12);
+const sndEvo   = ()=>tone([523,659,784,1047,1319], .14);
+
+/* ---------- DOM ---------- */
+const $ = (id)=>document.getElementById(id);
+const elPet=$("pet"), elLv=$("lvText"), elSName=$("stageName"), elName=$("petName");
+const elQ=$("question"), elA=$("answer"), elFb=$("feedback"), elSpeak=$("speak");
+const elStreak=$("streakText"), elToday=$("todayText");
+const barXp=$("barXp"), barPow=$("barPow"), barHun=$("barHun"), barHap=$("barHap");
+
+let current = null;      // 現在の問題
+let input = "";          // 入力中の答え
+let qStart = 0;          // 出題時刻（スピードボーナス用）
+let locked = false;      // 連打防止
+
+const SPEAK = ["がんばって！","もんだいすきだよ","つぎいこ〜","えらい！","もぐもぐしたい！","けいさんだいすき"];
+
+/* ---------- 表示更新 ---------- */
+function render(){
+  const st = getStage(S.level, S.branch);
+  elPet.textContent = st.emoji;
+  elSName.textContent = st.name;
+  elLv.textContent = "Lv." + S.level;
+  elName.textContent = S.name;
+  barXp.style.width  = Math.min(100, S.xp / xpToNext(S.level) * 100) + "%";
+  barPow.style.width = Math.min(100, S.power % 100) + "%";
+  barHun.style.width = S.hunger + "%";
+  barHap.style.width = S.happiness + "%";
+  elStreak.textContent = "れんぞく " + S.streak;
+  elToday.textContent  = "きょう " + S.today + "もん";
+  document.querySelectorAll(".slot").forEach(b=>{
+    b.classList.toggle("active", b.dataset.slot===slot);
+  });
+  $("btnSound").textContent = S.muted ? "🔇" : "🔊";
+}
+function showAnswer(){
+  elA.textContent = input==="" ? "?" : input;
+  elA.classList.toggle("empty", input==="");
+}
+function speak(msg){ elSpeak.textContent = msg; }
+
+/* ---------- 出題 ---------- */
+function nextProblem(){
+  current = makeProblem(S.level);
+  input=""; showAnswer();
+  elFb.textContent=""; elFb.className="fb";
+  elQ.innerHTML = current.text + (current.challenge ? ' <span class="star">★チャレンジ</span>' : '');
+  qStart = Date.now();
+  locked=false;
+}
+
+/* ---------- エフェクト ---------- */
+function flyFood(){
+  const petRect = elPet.getBoundingClientRect();
+  const foods=["🍎","🍙","🍓","🍕","🍗","🧁","🍌","⭐"];
+  for(let i=0;i<5;i++){
+    const f=document.createElement("div");
+    f.className="fx"; f.textContent=foods[rnd(0,foods.length-1)];
+    f.style.left=(petRect.left+petRect.width/2-17)+"px";
+    f.style.top =(petRect.top+petRect.height-10)+"px";
+    f.style.setProperty("--dx",(rnd(-40,40))+"px");
+    f.style.setProperty("--dy",(-rnd(40,90))+"px");
+    f.style.animation="fly .7s ease forwards";
+    document.body.appendChild(f);
+    setTimeout(()=>f.remove(),750);
+  }
+}
+function floatText(txt,color){
+  const petRect = elPet.getBoundingClientRect();
+  const t=document.createElement("div");
+  t.className="float"; t.textContent=txt; t.style.color=color||"var(--ok)";
+  t.style.left=(petRect.left+petRect.width/2-20)+"px";
+  t.style.top=(petRect.top-6)+"px";
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1000);
+}
+function confetti(){
+  const em=["🎉","✨","⭐","🎊","💫"];
+  for(let i=0;i<28;i++){
+    const c=document.createElement("div");
+    c.className="confetti"; c.textContent=em[rnd(0,em.length-1)];
+    c.style.left=rnd(0,100)+"vw";
+    c.style.animationDuration=(rnd(15,30)/10)+"s";
+    c.style.animationDelay=(rnd(0,5)/10)+"s";
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),3500);
+  }
+}
+
+/* ---------- 回答処理 ---------- */
+function submit(){
+  if(locked || current===null || input==="") return;
+  locked=true;
+  const val = parseInt(input,10);
+  // きょうの集計（日付がかわったらリセット）
+  const todayStr = new Date().toISOString().slice(0,10);
+  if(S.todayDate!==todayStr){ S.todayDate=todayStr; S.today=0; }
+  S.today++;
+
+  if(val===current.answer){
+    // ===== せいかい =====
+    const sec=(Date.now()-qStart)/1000;
+    let speed = sec<3?8 : sec<6?4 : 0;
+    const base=12, diff=current.tier*4, sbonus=Math.min(S.streak,10);
+    let gain = base+diff+speed+sbonus + (current.challenge?15:0);
+    S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak);
+    S.totalCorrect++;
+    S.power += 1 + current.tier + (S.streak>=5?1:0);
+    S.hunger = Math.min(100, S.hunger+8);
+    S.happiness = Math.min(100, S.happiness+5);
+
+    elPet.classList.remove("eat"); void elPet.offsetWidth; elPet.classList.add("eat");
+    setTimeout(()=>elPet.classList.remove("eat"),520);
+    flyFood(); floatText("+"+gain+" けいけん");
+    elFb.textContent = current.challenge ? "★チャレンジ せいかい！" : pickPraise();
+    elFb.className="fb ok";
+    sndOk();
+    addXp(gain);
+    speak(SPEAK[rnd(0,SPEAK.length-1)]);
+    save();
+    setTimeout(nextProblem, 650);
+  }else{
+    // ===== ふせいかい（やさしく） =====
+    S.streak=0; S.totalWrong++;
+    S.happiness=Math.max(20,S.happiness-4);
+    elPet.classList.remove("sad"); void elPet.offsetWidth; elPet.classList.add("sad");
+    setTimeout(()=>elPet.classList.remove("sad"),520);
+    elFb.textContent = "おしい！ こたえは "+current.answer;
+    elFb.className="fb ng";
+    sndNg();
+    speak("だいじょうぶ、つぎいこ！");
+    save();
+    setTimeout(()=>{ input=""; showAnswer(); locked=false; }, 1400);
+  }
+  render();
+}
+
+function pickPraise(){
+  const p=["せいかい！","すごい！","てんさい！","やったね！","ピンポーン！","かんぺき！"];
+  return p[rnd(0,p.length-1)];
+}
+
+/* XP加算＆レベルアップ／進化判定 */
+function addXp(gain){
+  S.xp += gain; S.totalXp += gain;
+  let leveled=false, evolvedFrom=null;
+  while(S.xp >= xpToNext(S.level)){
+    S.xp -= xpToNext(S.level);
+    const before = getStage(S.level, S.branch);
+    S.level++;
+    // 進化分岐（はじめてLv5に到達した時に決定し固定）
+    if(S.level===5 && !S.branch){
+      S.branch = (S.power >= S.totalCorrect*1.6) ? "power" : "balance";
+    }
+    const after = getStage(S.level, S.branch);
+    leveled=true;
+    if(before.key!==after.key){ evolvedFrom=before; }
+    // 進化でおなか・きげん全回復のごほうび
+    if(evolvedFrom){ S.hunger=100; S.happiness=100; }
+  }
+  if(leveled){
+    render();
+    if(evolvedFrom){ showEvolve(evolvedFrom, getStage(S.level,S.branch)); }
+    else { showLevelUp(); }
+  }
+}
+
+/* ---------- モーダル ---------- */
+function openModal(title, html){
+  $("modalTitle").textContent=title;
+  $("modalBody").innerHTML=html;
+  $("modal").classList.add("show");
+}
+$("modalOk").addEventListener("click",()=>$("modal").classList.remove("show"));
+
+function showLevelUp(){
+  const st=getStage(S.level,S.branch);
+  sndLevel(); confetti();
+  openModal("レベルアップ！", `<div class="big">${st.emoji}</div>
+    <p><b>Lv.${S.level}</b> になった！<br>${st.name} は げんきいっぱい！</p>`);
+}
+function showEvolve(from,to){
+  sndEvo(); confetti();
+  openModal("しんか！", `<div class="row2">
+      <span class="big">${from.emoji}</span><span class="arrow">➡️</span><span class="big">${to.emoji}</span>
+    </div>
+    <p><b>${from.name}</b> が<br><b>${to.name}</b> に しんかした！<br>おなかも きげんも かいふく！</p>`);
+}
+
+/* ---------- 入力（テンキー＆物理キーボード） ---------- */
+$("pad").addEventListener("click",(e)=>{
+  const k=e.target.closest("[data-k]"); if(!k) return;
+  handleKey(k.dataset.k);
+});
+function handleKey(k){
+  if(actx===null){ try{ actx=new(window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(k==="enter"){ submit(); return; }
+  if(locked) return;
+  if(k==="back"){ input=input.slice(0,-1); }
+  else if(k==="clear"){ input=""; }
+  else if(/^\d$/.test(k)){ if(input.length<4){ input += k; } }
+  showAnswer();
+}
+window.addEventListener("keydown",(e)=>{
+  if(/^\d$/.test(e.key)) handleKey(e.key);
+  else if(e.key==="Backspace") handleKey("back");
+  else if(e.key==="Enter") handleKey("enter");
+  else if(e.key==="Escape") handleKey("clear");
+});
+
+/* ---------- プロフィール／設定 ---------- */
+document.querySelectorAll(".slot").forEach(b=>{
+  b.addEventListener("click",()=>{
+    save();                       // 今の枠を保存
+    slot=b.dataset.slot; localStorage.setItem(SLOT_KEY,slot);
+    S=load(); applyDecay(); startUp();
+  });
+});
+$("btnRename").addEventListener("click",()=>{
+  const n=prompt("ペットの なまえは？", S.name);
+  if(n && n.trim()){ S.name=n.trim().slice(0,12); save(); render(); }
+});
+$("btnSound").addEventListener("click",()=>{ S.muted=!S.muted; save(); render(); if(!S.muted) sndOk(); });
+$("btnMenu").addEventListener("click",()=>{
+  const acc = S.totalCorrect+S.totalWrong>0
+    ? Math.round(S.totalCorrect/(S.totalCorrect+S.totalWrong)*100) : 0;
+  const msg = `せいせき\n────────────\nLv.${S.level}（${getStage(S.level,S.branch).name}）\nといた もんだい：${S.totalCorrect+S.totalWrong}\nせいかい：${S.totalCorrect}（${acc}%）\nさいこう れんぞく：${S.bestStreak}\nパワー：${S.power}\n\n「OK」＝とじる / 「キャンセル」＝このペットを はじめから`;
+  if(!confirm(msg)){
+    if(confirm("ほんとうに このペット("+slot+")を はじめから そだてなおす？")){
+      S=defaultState(); save(); startUp();
+    }
+  }
+});
+
+/* ---------- 留守中の おなか・きげん 減少（やさしめ・しなない） ---------- */
+function applyDecay(){
+  const hours=(Date.now()-(S.lastPlayed||Date.now()))/3600000;
+  if(hours>0.5){
+    S.hunger    = Math.max(25, Math.round(S.hunger    - hours*3));
+    S.happiness = Math.max(25, Math.round(S.happiness - hours*2));
+  }
+}
+
+/* ---------- 起動 ---------- */
+function startUp(){
+  render();
+  nextProblem();
+  if(S.hunger<40) speak("おなかすいた〜 もんだいといて！");
+  else speak("いっしょに けいさんしよ！");
+}
+applyDecay(); startUp();
+
+/* セーブ（離脱時・自動） */
+window.addEventListener("pagehide", save);
+window.addEventListener("visibilitychange", ()=>{ if(document.hidden) save(); });
+
+/* ---------- Service Worker（PWA・httpsまたはlocalhost時のみ） ---------- */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
